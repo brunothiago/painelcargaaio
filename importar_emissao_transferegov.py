@@ -6,6 +6,8 @@ emissão do AIO consultada no módulo TransfereGov.
 Casamento: num_convenio (mcid_transferegov.tab_convenios) == instrumento (nosso).
 Para cada AIO pega a emissão mais recente entre os instrumentos contratuais do
 convênio (MAX da dte_emissao_aio_instrumento_contratual; NULL = "Não Emitida").
+Emissão anterior ao pedido da Caixa não conta: é a AIO automática do Transferegov, que a
+Caixa cancela e troca pelo pedido ao MCID.
 
 Uso:
     python3 importar_emissao_transferegov.py            # dry-run (não grava)
@@ -25,12 +27,13 @@ SQL_EMISSOES = """
            MAX(a.dte_emissao_aio_instrumento_contratual) AS dt_emissao
     FROM se_cgpac.aio_solicitacoes s
     JOIN mcid_transferegov.tab_convenios c
-      ON s.instrumento::numeric = CASE WHEN c.num_convenio ~ '^[0-9]+$' THEN c.num_convenio::numeric END
+      ON trim(s.instrumento) = trim(c.num_convenio)
     JOIN mcid_transferegov.tab_inst_cont_proposta_aio_modulo_empresas a
       ON a.cod_proposta = c.cod_proposta
-    WHERE s.instrumento ~ '^[0-9]+$'
-    GROUP BY s.id, s.instrumento, s.municipio
-    HAVING MAX(a.dte_emissao_aio_instrumento_contratual) IS NOT NULL
+    WHERE s.instrumento IS NOT NULL
+    GROUP BY s.id, s.instrumento, s.municipio, s.data_aio_recebido
+    HAVING MAX(a.dte_emissao_aio_instrumento_contratual) >= s.data_aio_recebido::date
+        OR (s.data_aio_recebido IS NULL AND MAX(a.dte_emissao_aio_instrumento_contratual) IS NOT NULL)
 """
 
 

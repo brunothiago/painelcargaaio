@@ -82,3 +82,6 @@ The panel **embeds its data** (read from the DB at generation time) — there is
 - **Gmail test token:** the OAuth app is in "testing" mode, so the refresh token expires ~7 days after issue. Re-run `gerar_token.py` when a scan fails with `invalid_grant`.
 - **VPN:** DB connection requires VPN if `DB_HOST` is on an internal network. Run the pipeline before disconnecting.
 - **Logs:** Written to `~/logs/aio_pipeline.log`.
+
+## Leitura dos e-mails (`leitor_email.py`, dez/2026)
+`aio_pipeline.py` busca, decide e grava; `leitor_email.py` abre e interpreta (sem banco nem Gmail). Lê o e-mail encaminhado no corpo e os `.eml` anexados em lote (assunto com "AIO"). Classifica pelo que vem primeiro no texto: PEDIDO, COMPLEMENTO (resposta a pendência: só entra se o pedido original não está no banco, com a data dele) e EXCLUSAO (a Caixa anulou o pedido). No formato do SIARG não há TC: usa a Operação sem o DV; objeto e investimento vêm do SACI. Instrumentos novos têm letras (`7AACEM`). Mudou o leitor: rode `aio_pipeline.py --dias 300 --dry-run`; não deve aparecer pedido antigo como novo. Emissão no TGOV anterior ao pedido não conta como AIO emitida.
